@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rifa Navideña — Nora</title>
+  <style>
+    :root{--gold:#d4af37;--red:#c82333;--bg:#faf8f6;--card:#fff}
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{margin:0;background:var(--bg);color:#222}
+    .header{display:flex;gap:16px;align-items:center;padding:18px;flex-direction:column}
+    .cover{width:100%;max-width:820px;border-radius:12px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.12);background:var(--card)}
+    .cover img{width:100%;display:block}
+    .container{max-width:820px;margin:18px auto;padding:12px}
+    .legend{display:flex;gap:12px;align-items:center;margin:10px 0}
+    .legend span{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+    .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:12px}
+    .cell{padding:12px;border-radius:8px;text-align:center;font-weight:700;cursor:pointer;user-select:none;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+    .cell.free{color:var(--gold);border:2px dashed rgba(212,175,55,.18)}
+    .cell.occupied{color:var(--card);background:var(--red);border:2px solid rgba(0,0,0,.06)}
+    .cell:hover{transform:translateY(-3px);transition:all .12s ease}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px}
+    .share{padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--gold),#f5cf76);font-weight:700;box-shadow:0 6px 18px rgba(212,175,55,.18);cursor:pointer}
+    .hint{font-size:13px;color:#555}
+    .admin{margin-top:14px;padding:12px;background:#fff;border-radius:10px;box-shadow:0 6px 12px rgba(0,0,0,.04)}
+    .admin small{display:block;color:#666;margin-bottom:6px}
+    pre{white-space:pre-wrap;background:#f6f6f8;padding:10px;border-radius:8px;overflow:auto}
+    @media(max-width:640px){.header{padding:10px}.container{padding:10px}.cell{padding:10px}}
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="cover">
+      <img src="rifa.png" alt="Rifa navideña" />
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="legend">
+      <span><i class="dot" style="background:var(--gold)"></i> Libre</span>
+      <span><i class="dot" style="background:var(--red)"></i> Ocupado</span>
+      <span class="hint">Toca un número libre para reservar por WhatsApp.</span>
+    </div>
+
+    <div id="grid" class="grid" aria-label="Cuadrícula de la rifa"></div>
+
+    <div class="footer">
+      <div>
+        <div class="hint">Números 00 — 99</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="adminEdit" class="share">Editar ocupados (admin)</button>
+      </div>
+    </div>
+
+    <div class="admin">
+      <small>Cómo actualizar los números ocupados (manual):</small>
+      <ol>
+        <li>Abre este archivo <code>index.html</code> con un editor de texto (Notepad, VSCode, etc.).</li>
+        <li>Busca la variable <code>occupiedNumbers</code> en el código JavaScript (más abajo).</li>
+        <li>Agrega o quita números en formato de cadena de dos dígitos, por ejemplo: <code>['00','01','23']</code>.</li>
+        <li>Guarda y vuelve a subir/abrir el archivo para que los cambios se vean en la app.</li>
+      </ol>
+      <pre id="adminList">Occupied numbers: --</pre>
+    </div>
+  </main>
+
+  <script>
+    let occupiedNumbers = ['05','12','23','34','55'];
+    const whatsappNumbers = ['+573163213027','+573187781164'];
+    const messageTemplate = 'Hola, quiero participar en la rifa navideña con el número {NUM} 🎄';
+    function pad(n){return n.toString().padStart(2,'0')}
+    function isOccupied(code){return occupiedNumbers.includes(code)}
+    const grid = document.getElementById('grid')
+    for(let i=0;i<100;i++){
+      const code = pad(i)
+      const cell = document.createElement('button')
+      cell.className = 'cell ' + (isOccupied(code)?'occupied':'free')
+      cell.textContent = code
+      cell.setAttribute('data-code',code)
+      cell.addEventListener('click',()=>onCellClick(code))
+      grid.appendChild(cell)
+    }
+    function onCellClick(code){
+      if(isOccupied(code)){
+        alert('El número ' + code + ' ya está ocupado.');
+        return;
+      }
+      const chosen = prompt('Vas a pedir el número ' + code + '.\nEscribe 1 para enviar a 3163213027, 2 para 3187781164, o deja vacío para escoger.', '');
+      let nIndex = null
+      if(chosen === '1') nIndex = 0
+      else if(chosen === '2') nIndex = 1
+      else if(chosen === ''){
+        const pick = confirm('Enviar mensaje a 3163213027? (Aceptar = 3163213027, Cancelar = 3187781164)')
+        nIndex = pick?0:1
+      } else {
+        nIndex = (chosen.includes('1'))?0:1
+      }
+      const w = whatsappNumbers[nIndex]
+      const text = encodeURIComponent(messageTemplate.replace('{NUM}', code))
+      const numberForLink = w.replace(/[^0-9]/g,'')
+      const url = 'https://wa.me/' + numberForLink + '?text=' + text
+      window.open(url, '_blank')
+    }
+    document.getElementById('adminEdit').addEventListener('click',()=>{
+      const current = prompt('Lista actual de números ocupados (separados por comas). Ej: 00,01,23', occupiedNumbers.join(','))
+      if(current===null) return
+      const cleaned = current.split(',').map(s=>s.trim()).filter(s=>s.length>0).map(s=>s.padStart(2,'0'))
+      occupiedNumbers = cleaned
+      updateGrid()
+      document.getElementById('adminList').textContent = 'Occupied numbers: ' + occupiedNumbers.join(', ')
+    })
+    function updateGrid(){
+      document.querySelectorAll('.cell').forEach(c=>{
+        const code = c.getAttribute('data-code')
+        if(isOccupied(code)){
+          c.classList.remove('free')
+          c.classList.add('occupied')
+        } else {
+          c.classList.remove('occupied')
+          c.classList.add('free')
+        }
+      })
+    }
+    document.getElementById('adminList').textContent = 'Occupied numbers: ' + occupiedNumbers.join(', ')
+  </script>
+</body>
+</html>
